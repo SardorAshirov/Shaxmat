@@ -4,8 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shaxmat</title>
+<title>Chess King</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -13,10 +14,9 @@ body{
  font-family:Arial,sans-serif;
 }
 header{
- background:#202b3b;padding:20px;
+ background:#202b3b;padding:20px 30px;
  display:flex;justify-content:space-between;
- align-items:center;padding-left:30px;padding-right:30px;
- border-bottom:2px solid #f4c64e;
+ align-items:center;border-bottom:2px solid #f4c64e;
 }
 .logo{font-size:30px;color:#f4c64e;font-weight:bold}
 header span{color:#bbb}
@@ -41,39 +41,32 @@ header span{color:#bbb}
 #status{margin:12px;color:#f4c64e;font-weight:bold}
 #board{
  width:min(100%,720px)!important;
- aspect-ratio:1/1;
- display:grid;
+ aspect-ratio:1/1;display:grid;
  grid-template-columns:repeat(8,1fr);
  grid-template-rows:repeat(8,1fr);
- margin:15px auto;
- border:6px solid #38465a;
- border-radius:7px;
- overflow:hidden;
+ margin:15px auto;border:6px solid #38465a;
+ border-radius:7px;overflow:hidden;
 }
 .square{
  min-width:0;min-height:0;
  display:flex;align-items:center;justify-content:center;
  font-size:clamp(30px,6vw,68px);
- cursor:pointer;position:relative;
- user-select:none;
+ cursor:pointer;position:relative;user-select:none;
 }
 .light{background:#ead8bc}
 .dark{background:#98704f}
 .whitepiece{
- color:#fff!important;
- -webkit-text-fill-color:#fff;
+ color:#fff!important;-webkit-text-fill-color:#fff;
  text-shadow:0 1px 2px #222;
 }
 .blackpiece{
- color:#050505!important;
- -webkit-text-fill-color:#050505;
+ color:#050505!important;-webkit-text-fill-color:#050505;
  text-shadow:0 1px 2px #fff;
 }
 .selected{background:#e7ca42!important}
 .target:after{
- content:"";position:absolute;
- width:24%;height:24%;border-radius:50%;
- background:#17884f;
+ content:"";position:absolute;width:24%;height:24%;
+ border-radius:50%;background:#17884f;
 }
 .capture{
  background:#e45b51!important;
@@ -86,8 +79,7 @@ header span{color:#bbb}
  box-shadow:inset 0 0 0 5px #ff7777;
 }
 .checkking .piece{
- color:red!important;
- -webkit-text-fill-color:red!important;
+ color:red!important;-webkit-text-fill-color:red!important;
  text-shadow:0 0 12px red;
 }
 @keyframes flash{
@@ -112,12 +104,61 @@ header span{color:#bbb}
 }
 .card{
  background:#303f55;padding:17px;
- margin:12px 0;border-radius:12px;
- cursor:pointer;
+ margin:12px 0;border-radius:12px;cursor:pointer;
 }
 .card:hover{background:#465b77}
 .card strong{font-size:17px}
 .card small{display:block;color:#c3cbd6;margin-top:6px}
+
+/* MOT OYNASI */
+#mateOverlay{
+ position:fixed;inset:0;
+ background:rgba(0,0,0,.88);
+ display:none;align-items:center;
+ justify-content:center;z-index:9999;
+ padding:20px;
+}
+#mateOverlay.show{display:flex}
+.mateBox{
+ width:min(450px,100%);
+ background:linear-gradient(145deg,#253247,#101722);
+ border:3px solid #f4c64e;
+ border-radius:25px;
+ padding:40px 20px;
+ text-align:center;
+ box-shadow:0 0 35px rgba(244,198,78,.45);
+ animation:matePop .5s ease;
+}
+@keyframes matePop{
+ from{transform:scale(.5);opacity:0}
+ to{transform:scale(1);opacity:1}
+}
+.mateQueen{
+ font-size:75px;color:#f4c64e;
+ text-shadow:0 0 25px #f4c64e;
+}
+.mateTitle{
+ font-size:55px;font-weight:900;
+ color:#f4c64e;
+ text-shadow:0 0 20px rgba(244,198,78,.6);
+ margin:10px 0;
+}
+.mateSubtitle{
+ font-size:20px;color:white;
+ margin:15px 0;
+}
+#winnerText{
+ color:#f4c64e;font-size:21px;
+ font-weight:bold;margin:20px 0;
+}
+#mateOverlay button{
+ background:#f4c64e;color:#111;
+ border:0;border-radius:12px;
+ padding:15px 25px;font-size:17px;
+ font-weight:bold;cursor:pointer;
+}
+#mateOverlay button:hover{background:#ffe08a}
+
 @media(max-width:1050px){
  .main{grid-template-columns:1fr}
  .menu{display:grid;grid-template-columns:1fr 1fr}
@@ -126,6 +167,7 @@ header span{color:#bbb}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -173,7 +215,17 @@ header span{color:#bbb}
 <small>Shaxmatni o‘rganish</small>
 </div>
 </div>
+</div>
 
+<!-- MOT OYNASI -->
+<div id="mateOverlay">
+ <div class="mateBox">
+  <div class="mateQueen">♛</div>
+  <div class="mateTitle">MOT!</div>
+  <div class="mateSubtitle">♟ O‘YIN TUGADI ♟</div>
+  <div id="winnerText">G‘olib: Oq donalar</div>
+  <button onclick="newGame(false)">🔄 YANGI O‘YIN</button>
+ </div>
 </div>
 
 <script>
@@ -188,6 +240,7 @@ const pieces={
 let selected=null;
 let bot=false;
 let flipped=false;
+let mateShown=false;
 
 function draw(){
  board.innerHTML="";
@@ -234,7 +287,6 @@ function draw(){
     }
    }
 
-   // Shohga shax berilganda qizil rang
    if(game.in_check() && p &&
       p.type==="k" && p.color===game.turn()){
     el.classList.add("checkking");
@@ -255,15 +307,14 @@ function clickSquare(sq){
 
  if(selected){
   const move=game.move({
-   from:selected,
-   to:sq,
-   promotion:"q"
+   from:selected,to:sq,promotion:"q"
   });
 
   if(move){
    selected=null;
    draw();
-   if(bot && game.turn()==="b"){
+
+   if(bot && game.turn()==="b" && !game.game_over()){
     setTimeout(botMove,500);
    }
    return;
@@ -283,6 +334,7 @@ function botMove(){
  const moves=game.moves();
  if(!moves.length)return;
  game.move(moves[Math.floor(Math.random()*moves.length)]);
+ selected=null;
  draw();
 }
 
@@ -291,7 +343,7 @@ function update(){
  "Oq donalar yuradi":"Qora donalar yuradi";
 
  if(game.in_check())text="⚠️ SHOHGA SHAX!";
- if(game.in_checkmate())text="♚ MOT! O‘YIN TUGADI!";
+ if(game.in_checkmate())text="♛ MOT! O‘YIN TUGADI!";
  if(game.in_draw())text="DURANG!";
 
  document.getElementById("status").textContent=text;
@@ -305,23 +357,40 @@ function update(){
  }
  document.getElementById("moves").textContent=
  result||"Hali yurish yo‘q";
+
+ // MOT bo‘lganda oynani ko‘rsatish
+ if(game.in_checkmate() && !mateShown){
+  mateShown=true;
+  const winner=game.turn()==="w"?
+    "G‘olib: Qora donalar":
+    "G‘olib: Oq donalar";
+
+  document.getElementById("winnerText").textContent=winner;
+  document.getElementById("mateOverlay").classList.add("show");
+ }
 }
 
 function newGame(withBot){
  game.reset();
  selected=null;
  bot=withBot;
+ mateShown=false;
+ document.getElementById("mateOverlay").classList.remove("show");
+ draw();
  notice(withBot?
  "🤖 Kompyuter bilan o‘yin boshlandi!":
  "♟ Yangi o‘yin boshlandi!");
- draw();
 }
 
 function undoMove(){
  if(!game.history().length)return;
  game.undo();
- if(bot && game.turn()==="b")game.undo();
+ if(bot && game.turn()==="b" && game.history().length){
+  game.undo();
+ }
  selected=null;
+ mateShown=false;
+ document.getElementById("mateOverlay").classList.remove("show");
  draw();
 }
 
@@ -336,5 +405,5 @@ function notice(text){
 
 draw();
 </script>
-</body>
+</body>w  w
 </html>
